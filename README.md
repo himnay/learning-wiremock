@@ -394,7 +394,7 @@ contracts can't express — you need raw WireMock for that.
 | Layer         | Technology                                                 |
 |---------------|------------------------------------------------------------|
 | Language      | Java 27                                                    |
-| Framework     | Spring Boot 4.1.1 (super-pom 1.2.0, as of 2026)            |
+| Framework     | Spring Boot 4.1.2 (super-pom 1.2.2, as of 2026)            |
 | HTTP client   | Spring WebFlux [`WebClient`][WebClient]                    |
 | Mocking       | WireMock 3.13 (via `spring-cloud-contract-wiremock` 5.0.3) |
 | Testing       | JUnit 6 · Spring Cloud Contract 5.0.3 (Stub Runner)        |
