@@ -9,7 +9,8 @@ consumer-driven contract testing framework that *generates* WireMock stubs from 
 
 ---
 
-## <span style="color:hsl(94,80%,58%)">Table of contents</span>
+<a id="table-of-contents"></a>
+## <span style="color:hsl(94,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of contents"></a></span>
 
 1. 🌐 [Why mock HTTP services at all?](#1-why-mock-http-services-at-all)
 2. 🤝 [WireMock — the deep dive](#2-wiremock--the-deep-dive)
@@ -39,7 +40,7 @@ consumer-driven contract testing framework that *generates* WireMock stubs from 
 ---
 
 <a id="1-why-mock-http-services-at-all"></a>
-## <span style="color:hsl(231,80%,58%)">1. 🌐 Why mock HTTP services at all?</span>
+## <span style="color:hsl(231,80%,58%)">1. 🌐 <a name="h-01-why-mock-http-services-at-all"><img src="images/icons/heading/README/01-why-mock-http-services-at-all.svg" height="36" align="middle" alt="Why mock HTTP services at all?"></a></span>
 
 Testing a REST *client* against the real downstream service is slow, flaky and often
 impossible: the service may not exist yet, may cost money per call, may have no way to
@@ -76,7 +77,7 @@ The catch: a stub is only as correct as your assumption about the real API. That
 exactly what **contract testing** (section 3) closes.
 
 <a id="2-wiremock--the-deep-dive"></a>
-## <span style="color:hsl(9,80%,58%)">2. 🤝 WireMock — the deep dive</span>
+## <span style="color:hsl(9,80%,58%)">2. 🤝 <a name="h-02-wiremock-the-deep-dive"><img src="images/icons/heading/README/02-wiremock-the-deep-dive.svg" height="36" align="middle" alt="WireMock — the deep dive"></a></span>
 
 WireMock ([source](https://github.com/wiremock/wiremock), [docs](https://wiremock.org/docs/overview/))
 is an HTTP mock server: a real Jetty-based server that answers requests according to
@@ -164,7 +165,7 @@ A one-character path typo shows up as a near-miss diff instead of a mystery fail
 [`ConsoleNotifier(true)`][ConsoleNotifier] prints these during test runs — turn it on when debugging, off in CI.
 
 <a id="3-spring-cloud-contract--the-deep-dive"></a>
-## <span style="color:hsl(114,80%,58%)">3. ☁️ Spring Cloud Contract — the deep dive</span>
+## <span style="color:hsl(114,80%,58%)">3. ☁️ <a name="h-03-spring-cloud-contract-the-deep-dive"><img src="images/icons/heading/README/03-spring-cloud-contract-the-deep-dive.svg" height="36" align="middle" alt="Spring Cloud Contract — the deep dive"></a></span>
 
 ### <span style="color:hsl(251,80%,58%)">3.1 The dual-consumer problem contracts solve</span>
 
@@ -363,7 +364,7 @@ the `spring-cloud-contract.version` property in the root `pom.xml`: the Spring C
 no longer manages Contract, so bump that one property.)
 
 <a id="4-wiremock-vs-spring-cloud-contract-vs-pact"></a>
-## <span style="color:hsl(134,80%,58%)">4. ☁️ WireMock vs Spring Cloud Contract vs Pact</span>
+## <span style="color:hsl(134,80%,58%)">4. ☁️ <a name="h-04-wiremock-vs-spring-cloud-contract-vs-pact"><img src="images/icons/heading/README/04-wiremock-vs-spring-cloud-contract-vs-pact.svg" height="36" align="middle" alt="WireMock vs Spring Cloud Contract vs Pact"></a></span>
 
 |                            | **WireMock**                                           | **Spring Cloud Contract**                            | **Pact**                                     |
 |----------------------------|--------------------------------------------------------|------------------------------------------------------|----------------------------------------------|
@@ -381,7 +382,7 @@ whether producer and consumer still agree.** Fault injection (section 8.7–8.8)
 contracts can't express — you need raw WireMock for that.
 
 <a id="5-project-modules--structure"></a>
-## <span style="color:hsl(271,80%,58%)">5. 🏗️ Project modules & structure</span>
+## <span style="color:hsl(271,80%,58%)">5. 🏗️ <a name="h-05-project-modules-structure"><img src="images/icons/heading/README/05-project-modules-structure.svg" height="36" align="middle" alt="Project modules &amp; structure"></a></span>
 
 | Module           | Description                                                                                                                                                                  |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -389,7 +390,7 @@ contracts can't express — you need raw WireMock for that.
 | `movies-service` | Movies REST API (Spring Boot 4, in memory): the contract producer, verified against the Groovy contracts; its build publishes the stubs jar the client's contract test loads |
 
 <a id="6-tech-stack"></a>
-## <span style="color:hsl(49,80%,50%)">6. 🧰 Tech stack</span>
+## <span style="color:hsl(49,80%,50%)">6. 🧰 <a name="h-06-tech-stack"><img src="images/icons/heading/README/06-tech-stack.svg" height="36" align="middle" alt="Tech stack"></a></span>
 
 | Layer         | Technology                                                 |
 |---------------|------------------------------------------------------------|
@@ -446,7 +447,7 @@ learning-wiremock/
 ```
 
 <a id="7-running-everything"></a>
-## <span style="color:hsl(186,80%,58%)">7. 🚀 Running everything</span>
+## <span style="color:hsl(186,80%,58%)">7. 🚀 <a name="h-07-running-everything"><img src="images/icons/heading/README/07-running-everything.svg" height="36" align="middle" alt="Running everything"></a></span>
 
 ### <span style="color:hsl(324,80%,58%)">Start movies-service + observability stack</span>
 
@@ -496,7 +497,7 @@ WireMock starts on a **random port** per test class — no port conflicts, paral
 ---
 
 <a id="8-wiremock-3x--features-covered-in-the-tests"></a>
-## <span style="color:hsl(16,80%,58%)">8. 🧪 WireMock 3.x — features covered in the tests</span>
+## <span style="color:hsl(16,80%,58%)">8. 🧪 <a name="h-08-wiremock-3-x-features-covered-in-the-tests"><img src="images/icons/heading/README/08-wiremock-3-x-features-covered-in-the-tests.svg" height="36" align="middle" alt="WireMock 3.x — features covered in the tests"></a></span>
 
 ### <span style="color:hsl(154,80%,58%)">8.1 JUnit 5 native extension (best practice)</span>
 
@@ -635,7 +636,7 @@ wireMock.verify(exactly(1),
 ---
 
 <a id="9-wiremock-3x-best-practices"></a>
-## <span style="color:hsl(89,80%,58%)">9. 🤝 WireMock 3.x best practices</span>
+## <span style="color:hsl(89,80%,58%)">9. 🤝 <a name="h-09-wiremock-3-x-best-practices"><img src="images/icons/heading/README/09-wiremock-3-x-best-practices.svg" height="36" align="middle" alt="WireMock 3.x best practices"></a></span>
 
 | Practice                                                   | Why                                                                                                     |
 |------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
@@ -653,7 +654,7 @@ wireMock.verify(exactly(1),
 ---
 
 <a id="10-design-patterns-used"></a>
-## <span style="color:hsl(226,80%,58%)">10. 🏗️ Design patterns used</span>
+## <span style="color:hsl(226,80%,58%)">10. 🏗️ <a name="h-10-design-patterns-used"><img src="images/icons/heading/README/10-design-patterns-used.svg" height="36" align="middle" alt="Design patterns used"></a></span>
 
 | Pattern                   | Where                                                                              |
 |---------------------------|------------------------------------------------------------------------------------|
@@ -665,7 +666,7 @@ wireMock.verify(exactly(1),
 ---
 
 <a id="11-observability-prometheus--grafana"></a>
-## <span style="color:hsl(4,80%,58%)">11. 📈 Observability (Prometheus + Grafana)</span>
+## <span style="color:hsl(4,80%,58%)">11. 📈 <a name="h-11-observability-prometheus-grafana"><img src="images/icons/heading/README/11-observability-prometheus-grafana.svg" height="36" align="middle" alt="Observability (Prometheus + Grafana)"></a></span>
 
 In Grafana:
 1. Add datasource → Prometheus → `http://prometheus:9090`
@@ -676,7 +677,7 @@ Prometheus scrapes `host.docker.internal:8083/actuator/prometheus` every 10 s.
 ---
 
 <a id="12-further-reading"></a>
-## <span style="color:hsl(141,80%,58%)">12. 📚 Further reading</span>
+## <span style="color:hsl(141,80%,58%)">12. 📚 <a name="h-12-further-reading"><img src="images/icons/heading/README/12-further-reading.svg" height="36" align="middle" alt="Further reading"></a></span>
 
 <ul>
 
