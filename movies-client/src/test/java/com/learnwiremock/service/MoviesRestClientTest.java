@@ -2,19 +2,23 @@ package com.learnwiremock.service;
 
 import com.github.tomakehurst.wiremock.common.ConsoleNotifier;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import com.learnwiremock.config.MoviesClientProperties;
+import com.learnwiremock.config.WebClientConfig;
 import com.learnwiremock.dto.Movie;
 import com.learnwiremock.exception.MovieErrorResponseException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.time.LocalDate;
-import java.util.Random;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
@@ -37,13 +41,18 @@ class MoviesRestClientTest {
                     .notifier(new ConsoleNotifier(false))
                     .templatingEnabled(true)    // enable WireMock 3.x built-in response templating
                     .globalTemplating(true))    // apply templates to every stub automatically
+            // WireMock answers an unmatched request with 404, just like the "not found" stubs below.
+            // Without this check, those tests would pass even if the client called a wrong URL.
+            .failOnUnmatchedRequests(true)
             .build();
 
     private MoviesRestClient moviesRestClient;
 
     @BeforeEach
     void setup() {
-        WebClient webClient = WebClient.create(wireMock.baseUrl());
+        // the application's own WebClient, so its timeouts and headers are tested as well
+        WebClient webClient = new WebClientConfig().moviesWebClient(
+                new MoviesClientProperties(wireMock.baseUrl(), 1_000, 5));
         moviesRestClient = new MoviesRestClient(webClient);
     }
 
@@ -97,15 +106,17 @@ class MoviesRestClientTest {
     @Test
     @DisplayName("GET a movie by id — 404 not found")
     void retrieveMovieByIdNotFoundTest() {
-        wireMock.stubFor(get(urlPathMatching("/movieservice/v1/movie/[0-9]+"))
+        wireMock.stubFor(get(urlPathEqualTo("/movieservice/v1/movie/100"))
                 .willReturn(aResponse()
                         .withStatus(HttpStatus.NOT_FOUND.value())
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBodyFile("404-movieid.json")));
 
-        assertThrows(MovieErrorResponseException.class,
-                () -> moviesRestClient.retrieveMovieById(new Random().nextInt(1000)),
-                "MovieErrorResponseException expected for 404");
+        var ex = assertThrows(MovieErrorResponseException.class,
+                () -> moviesRestClient.retrieveMovieById(100));
+        assertEquals("Not Found", ex.getMessage());
+        var cause = assertInstanceOf(WebClientResponseException.class, ex.getCause());
+        assertTrue(cause.getResponseBodyAsString().contains("No Movie Available with the given Id - 100"));
     }
 
     @Test
@@ -176,10 +187,17 @@ class MoviesRestClientTest {
     @DisplayName("POST add new movie — static stub body")
     void addNewMovieTest() {
         wireMock.stubFor(post(urlPathEqualTo(ADD_MOVIE_V1))
-                .withRequestBody(matchingJsonPath("$.name", equalTo("Eternals")))
-                .withRequestBody(matchingJsonPath("$.cast", containing("Salma")))
+                .withRequestBody(equalToJson("""
+                        {
+                          "movie_id": 12,
+                          "name": "Eternals",
+                          "year": 2021,
+                          "cast": "Angelina Jolie, Salma Hayek, Gemma Chan",
+                          "release_date": "2021-10-18"
+                        }
+                        """))
                 .willReturn(aResponse()
-                        .withStatus(HttpStatus.OK.value())
+                        .withStatus(HttpStatus.CREATED.value())
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBodyFile("add-movie.json")));
 
@@ -189,6 +207,7 @@ class MoviesRestClientTest {
         Movie created = moviesRestClient.addNewMovie(movie);
 
         assertNotNull(created);
+        assertEquals(15L, created.getMovie_id());    // the id the service chose, not the 12 we sent
         assertEquals("Eternals", created.getName());
         assertEquals(2021, created.getYear());
     }
@@ -200,7 +219,7 @@ class MoviesRestClientTest {
                 .withRequestBody(matchingJsonPath("$.name", equalTo("Eternals")))
                 .withRequestBody(matchingJsonPath("$.cast", containing("Salma")))
                 .willReturn(aResponse()
-                        .withStatus(HttpStatus.OK.value())
+                        .withStatus(HttpStatus.CREATED.value())
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                         .withBodyFile("add-movie-byTemplate.json")));
 
@@ -212,12 +231,14 @@ class MoviesRestClientTest {
         assertNotNull(created);
         assertEquals("Eternals", created.getName());
         assertEquals(2021, created.getYear());
+        assertEquals(LocalDate.of(2021, 10, 18), created.getRelease_date());
     }
 
     @Test
     @DisplayName("POST add movie with missing name — 400 bad request")
     void addNewMovieMissingNameTest() {
         wireMock.stubFor(post(urlPathEqualTo(ADD_MOVIE_V1))
+                .withRequestBody(matchingJsonPath("$.name", equalTo("")))
                 .willReturn(aResponse()
                         .withStatus(HttpStatus.BAD_REQUEST.value())
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
@@ -234,7 +255,7 @@ class MoviesRestClientTest {
     @Test
     @DisplayName("PUT update movie")
     void updateMovieTest() {
-        wireMock.stubFor(put(urlPathMatching("/movieservice/v1/movie/[0-9]+"))
+        wireMock.stubFor(put(urlPathEqualTo("/movieservice/v1/movie/11"))
                 .willReturn(aResponse()
                         .withStatus(HttpStatus.OK.value())
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
@@ -248,12 +269,13 @@ class MoviesRestClientTest {
         assertEquals(11L, updated.getMovie_id());
         assertEquals("Eternals", updated.getName());
         assertTrue(updated.getCast().contains("Lia McHugh"));
+        assertEquals(LocalDate.of(2021, 10, 18), updated.getRelease_date());
     }
 
     @Test
     @DisplayName("PUT update movie — 404 wrong id")
     void updateMovieWrongIdTest() {
-        wireMock.stubFor(put(urlPathMatching("/movieservice/v1/movie/[0-9]+"))
+        wireMock.stubFor(put(urlPathEqualTo("/movieservice/v1/movie/22"))
                 .withRequestBody(matchingJsonPath("$.cast", containing("ABC")))
                 .willReturn(aResponse()
                         .withStatus(HttpStatus.NOT_FOUND.value())
@@ -270,22 +292,10 @@ class MoviesRestClientTest {
     @Test
     @DisplayName("DELETE movie by id")
     void deleteMovieByIdTest() {
-        wireMock.stubFor(post(urlPathEqualTo(ADD_MOVIE_V1))
-                .withRequestBody(matchingJsonPath("$.name", equalTo("Eternals")))
-                .withRequestBody(matchingJsonPath("$.cast", containing("Salma")))
-                .willReturn(aResponse()
-                        .withStatus(HttpStatus.OK.value())
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBodyFile("add-movie-byTemplate.json")));
-
-        wireMock.stubFor(delete(urlPathMatching("/movieservice/v1/movie/[0-9]+"))
+        wireMock.stubFor(delete(urlPathEqualTo("/movieservice/v1/movie/15"))
                 .willReturn(aResponse()
                         .withStatus(HttpStatus.OK.value())
                         .withBody("Movie Deleted Successfully")));
-
-        Movie movie = new Movie(15L, "Eternals", 2021,
-                "Angelina Jolie, Salma Hayek, Gemma Chan", LocalDate.of(2021, 10, 18));
-        moviesRestClient.addNewMovie(movie);
 
         var result = moviesRestClient.deleteMovieById(15);
         assertEquals("Movie Deleted Successfully", result);
@@ -294,7 +304,7 @@ class MoviesRestClientTest {
     @Test
     @DisplayName("DELETE movie by id — 404 invalid id")
     void deleteMovieInvalidIdTest() {
-        wireMock.stubFor(delete(urlPathMatching("/movieservice/v1/movie/[0-9]+"))
+        wireMock.stubFor(delete(urlPathEqualTo("/movieservice/v1/movie/100"))
                 .willReturn(aResponse()
                         .withStatus(HttpStatus.NOT_FOUND.value())
                         .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
@@ -310,30 +320,34 @@ class MoviesRestClientTest {
     void deleteMovieByNameTest() {
         String movieName = "Eternals2";
 
-        wireMock.stubFor(post(urlPathEqualTo(ADD_MOVIE_V1))
-                .withRequestBody(matchingJsonPath("$.name", equalTo(movieName)))
-                .withRequestBody(matchingJsonPath("$.cast", containing("Salma")))
-                .willReturn(aResponse()
-                        .withStatus(HttpStatus.OK.value())
-                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                        .withBodyFile("add-movie-byTemplate.json")));
-
         wireMock.stubFor(delete(urlEqualTo(MOVIE_BY_NAME_QUERY_PARAM_V1 + "?movieName=" + movieName))
                 .willReturn(aResponse()
                         .withStatus(HttpStatus.OK.value())
                         .withBody("Movie Deleted Successfully")));
 
-        Movie movie = new Movie(null, movieName, 2024,
-                "Angelina Jolie, Salma Hayek, Gemma Chan", LocalDate.of(2024, 10, 18));
-        moviesRestClient.addNewMovie(movie);
-
         var result = moviesRestClient.deleteMovieByName(movieName);
         assertEquals("movie " + movieName + " deleted successfully", result);
 
-        // WireMock spy — verify exact call counts
-        wireMock.verify(exactly(1), postRequestedFor(urlPathEqualTo(ADD_MOVIE_V1))
-                .withRequestBody(matchingJsonPath("$.name", equalTo(movieName))));
+        // The client builds this answer itself, so it proves nothing. Only WireMock knows what was called.
         wireMock.verify(exactly(1),
                 deleteRequestedFor(urlEqualTo(MOVIE_BY_NAME_QUERY_PARAM_V1 + "?movieName=" + movieName)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Fast & Furious", "Romeo + Juliet", "50% Off", "Who? #1", "Mission {Impossible}"})
+    @DisplayName("Special characters in a name reach the service unchanged")
+    void specialCharactersInNameTest(String movieName) {
+        wireMock.stubFor(get(urlPathEqualTo(MOVIE_BY_NAME_QUERY_PARAM_V1))
+                .withQueryParam("movie_name", equalTo(movieName))
+                .willReturn(okJson("[]")));
+        wireMock.stubFor(delete(urlPathEqualTo(MOVIE_BY_NAME_QUERY_PARAM_V1))
+                .withQueryParam("movieName", equalTo(movieName))
+                .willReturn(ok("Movie Deleted Successfully")));
+
+        assertTrue(moviesRestClient.retrieveMovieByName(movieName).isEmpty());
+        moviesRestClient.deleteMovieByName(movieName);
+
+        wireMock.verify(deleteRequestedFor(urlPathEqualTo(MOVIE_BY_NAME_QUERY_PARAM_V1))
+                .withQueryParam("movieName", equalTo(movieName)));
     }
 }

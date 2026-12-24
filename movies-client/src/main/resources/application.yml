@@ -29,7 +29,7 @@ management:
       access: read-only
   info:
     git:
-      mode: full
+      mode: simple   # full would publish the committer's name and email
     build:
       enabled: true
     env:
@@ -48,8 +48,6 @@ management:
         http.server.requests: 50ms,100ms,200ms,300ms,500ms,1s,2s
 
 logging:
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
   level:
     root: INFO
     com.learnwiremock: DEBUG

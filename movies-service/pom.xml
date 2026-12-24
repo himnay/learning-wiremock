@@ -74,6 +74,9 @@
                     </execution>
                 </executions>
                 <configuration>
+                    <!-- By default the plugin skips this step when the contracts haven't changed, and then doesn't
+                         register the generated tests either: every build after the first one ran without them. -->
+                    <incrementalContractTests>false</incrementalContractTests>
                     <testFramework>JUNIT5</testFramework>
                     <baseClassForTests>com.learnwiremock.movies.ContractVerifierBase</baseClassForTests>
                 </configuration>

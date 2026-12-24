@@ -3,6 +3,7 @@ package com.learnwiremock.movies.controller;
 import com.learnwiremock.movies.domain.Movie;
 import com.learnwiremock.movies.service.MovieService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -55,9 +56,9 @@ public class MovieController {
         return movieService.deleteById(id);
     }
 
-    /** Deletes movie by name. */
+    /** Deletes every movie whose name contains the text. A blank text would match them all. */
     @DeleteMapping("/movieName")
-    public String deleteMovieByName(@RequestParam String movieName) {
+    public String deleteMovieByName(@RequestParam @NotBlank String movieName) {
         return movieService.deleteByName(movieName);
     }
 }

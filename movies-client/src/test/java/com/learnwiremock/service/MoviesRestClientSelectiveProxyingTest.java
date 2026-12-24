@@ -2,6 +2,8 @@ package com.learnwiremock.service;
 
 import com.github.tomakehurst.wiremock.common.ConsoleNotifier;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import com.learnwiremock.config.MoviesClientProperties;
+import com.learnwiremock.config.WebClientConfig;
 import com.learnwiremock.dto.Movie;
 import com.learnwiremock.exception.MovieErrorResponseException;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,7 +13,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.web.reactive.function.client.WebClient;
 
 import java.time.LocalDate;
 
@@ -41,6 +42,7 @@ class MoviesRestClientSelectiveProxyingTest {
                     .notifier(new ConsoleNotifier(false))
                     .templatingEnabled(true)
                     .globalTemplating(true))
+            .failOnUnmatchedRequests(true)
             .build();
 
     // The proxy layer: stubs override specific routes; everything else passes through
@@ -56,7 +58,8 @@ class MoviesRestClientSelectiveProxyingTest {
     @BeforeEach
     void setup() {
         // Wire up the client to hit the proxy layer
-        moviesRestClient = new MoviesRestClient(WebClient.create(proxyMock.baseUrl()));
+        moviesRestClient = new MoviesRestClient(new WebClientConfig().moviesWebClient(
+                new MoviesClientProperties(proxyMock.baseUrl(), 1_000, 5)));
 
         // Catch-all: forward unmatched requests to the real backend
         proxyMock.stubFor(any(anyUrl())

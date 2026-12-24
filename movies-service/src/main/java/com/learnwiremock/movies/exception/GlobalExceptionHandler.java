@@ -55,11 +55,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return error(HttpStatus.valueOf(statusCode.value()), message, path(request), headers);
     }
 
-    /** Handles generic. */
+    /** Anything unexpected: the details go to the log, not to the client. */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> handleGeneric(
             Exception ex, HttpServletRequest request) {
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage(), request.getRequestURI(), HttpHeaders.EMPTY);
+        logger.error("Unexpected error for " + request.getRequestURI(), ex);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error", request.getRequestURI(), HttpHeaders.EMPTY);
     }
 
     private static ResponseEntity<Object> error(HttpStatus status, String message, String path, HttpHeaders headers) {

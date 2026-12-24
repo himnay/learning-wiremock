@@ -7,7 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
-import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -43,8 +42,10 @@ public class MoviesRestClient {
     }
 
     // ── CRUD operations ────────────────────────────────────────────────────────
+    // Values go into the URL as {placeholders}, so WebClient encodes them. Concatenated into the
+    // string, a name like "Fast & Furious" would end at the "&".
 
-    /** Returns the retrieve all movies. */
+    /** Returns all movies. */
     public List<Movie> retrieveAllMovies() {
         return executeRequest(() -> webClient.get()
                 .uri(GET_ALL_MOVIES_V1)
@@ -54,7 +55,7 @@ public class MoviesRestClient {
                 .block());
     }
 
-    /** Returns the retrieve movie by id. */
+    /** Returns one movie. An unknown id fails with {@link MovieErrorResponseException}. */
     public Movie retrieveMovieById(Integer movieId) {
         return executeRequest(() -> webClient.get()
                 .uri(MOVIE_BY_ID_PATH_PARAM_V1, movieId)
@@ -63,30 +64,20 @@ public class MoviesRestClient {
                 .block());
     }
 
-    /** Returns the retrieve movie by name. */
+    /** Returns the movies whose name contains the given text. */
     public List<Movie> retrieveMovieByName(String movieName) {
-        String uri = UriComponentsBuilder.fromUriString(MOVIE_BY_NAME_QUERY_PARAM_V1)
-                .queryParam("movie_name", movieName)
-                .buildAndExpand()
-                .toUriString();
-
         return executeRequest(() -> webClient.get()
-                .uri(uri)
+                .uri(MOVIE_BY_NAME_QUERY_PARAM_V1 + "?movie_name={name}", movieName)
                 .retrieve()
                 .bodyToFlux(Movie.class)
                 .collectList()
                 .block());
     }
 
-    /** Returns the retrieve movie by year. */
+    /** Returns the movies of one year. */
     public List<Movie> retrieveMovieByYear(Integer year) {
-        String uri = UriComponentsBuilder.fromUriString(MOVIE_BY_YEAR_QUERY_PARAM_V1)
-                .queryParam("year", year)
-                .buildAndExpand()
-                .toUriString();
-
         return executeRequest(() -> webClient.get()
-                .uri(uri)
+                .uri(MOVIE_BY_YEAR_QUERY_PARAM_V1 + "?year={year}", year)
                 .retrieve()
                 .bodyToFlux(Movie.class)
                 .collectList()
@@ -122,15 +113,10 @@ public class MoviesRestClient {
                 .block());
     }
 
-    /** Deletes movie by name. */
+    /** Deletes every movie whose name contains the given text. */
     public String deleteMovieByName(String movieName) {
-        String uri = UriComponentsBuilder.fromUriString(MOVIE_BY_NAME_QUERY_PARAM_V1)
-                .queryParam("movieName", movieName)
-                .buildAndExpand()
-                .toUriString();
-
         executeRequest(() -> webClient.delete()
-                .uri(uri)
+                .uri(MOVIE_BY_NAME_QUERY_PARAM_V1 + "?movieName={name}", movieName)
                 .retrieve()
                 .bodyToMono(String.class)
                 .block());

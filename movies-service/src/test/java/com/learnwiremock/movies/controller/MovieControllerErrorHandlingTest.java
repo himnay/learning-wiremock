@@ -1,5 +1,7 @@
 package com.learnwiremock.movies.controller;
 
+import com.learnwiremock.movies.exception.GlobalExceptionHandler;
+import com.learnwiremock.movies.service.MovieService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +11,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -71,5 +76,27 @@ class MovieControllerErrorHandlingTest {
         mockMvc.perform(post("/movieservice/v1/movie").contentType(MediaType.APPLICATION_JSON).content("{\"year\":2021}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Please pass all the input fields : [name]"));
+    }
+
+    @Test
+    void deletingByABlankNameIsABadRequestAndDeletesNothing() throws Exception {
+        mockMvc.perform(delete("/movieservice/v1/movieName").param("movieName", " "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        mockMvc.perform(get("/movieservice/v1/movie/1")).andExpect(status().isOk());
+    }
+
+    @Test
+    void anUnexpectedErrorIsLoggedButNotShownToTheClient() throws Exception {
+        MovieService failing = mock(MovieService.class);
+        when(failing.getAllMovies()).thenThrow(new IllegalStateException("password=secret"));
+
+        MockMvcBuilders.standaloneSetup(new MovieController(failing))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build()
+                .perform(get("/movieservice/v1/allMovies"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value("Unexpected error"));
     }
 }
