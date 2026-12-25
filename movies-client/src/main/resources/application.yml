@@ -48,6 +48,10 @@ management:
         http.server.requests: 50ms,100ms,200ms,300ms,500ms,1s,2s
 
 logging:
+  structured:
+    json:
+      add:
+        service: ${spring.application.name}   # to search by application in Splunk
   level:
     root: INFO
     com.learnwiremock: DEBUG
