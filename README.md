@@ -45,7 +45,7 @@ One weakness remains: the stand-in says what *you* believe the service says. If 
 
 You give WireMock a list of **stubs**. A stub is a rule with two halves: which requests it matches, and what to answer. For each request, WireMock looks for a matching stub and also writes the request into its **journal**, so that a test can ask later what arrived.
 
-<img src="images/diagrams/readme-02-how-does-wiremock-work.jpg" width="911" alt="How does WireMock work?">
+<img src="images/diagrams/readme-02-how-does-wiremock-work.jpg" width="870" alt="How does WireMock work?">
 
 Two details matter in practice:
 

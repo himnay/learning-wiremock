@@ -1,6 +1,6 @@
 flowchart LR
-    REQ[Request] --> M{Does a stub match?}
-    M -->|yes| OUT[The stub's answer]
-    M -->|no| NM[404 from WireMock itself]
-    REQ --> J[(Journal)]
-    J --> V["verify(…)"]
+    REQ[Request] -->|"1"| M{Does a stub match?}
+    M -->|"2. yes"| OUT[The stub's answer]
+    M -->|"2. no"| NM[404 from WireMock itself]
+    REQ -->|"1"| J[(Journal)]
+    J -->|"3"| V["verify(…)"]
