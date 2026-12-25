@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant S as movies-service build
+    participant R as Maven repository
+    participant C as movies-client build
+    S->>S: generate tests and stubs from the contracts
+    S->>S: run the tests against the real controller
+    Note over S: broken contract: build stops
+    S->>R: stubs jar
+    C->>R: fetch the stubs jar
+    C->>C: start WireMock with these stubs
+    C->>C: run the client's tests against it

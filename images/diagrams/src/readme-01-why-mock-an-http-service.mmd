@@ -1,0 +1,9 @@
+flowchart LR
+    subgraph Production
+        C1[movies-client] -->|HTTP| S1[movies-service]
+    end
+    subgraph Test
+        T[JUnit test] -->|"1. when asked X, answer Y"| W[WireMock]
+        C2[movies-client] -->|2. HTTP| W
+        T -->|3. what were you asked?| W
+    end

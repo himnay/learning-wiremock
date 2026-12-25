@@ -34,17 +34,7 @@ The class to test here is `MoviesRestClient`. It calls the movies service over H
 
 So in the tests, a stand-in answers instead. WireMock is a real HTTP server that runs inside the test and says exactly what you told it to say:
 
-```mermaid
-flowchart LR
-    subgraph Production
-        C1[movies-client] -->|HTTP| S1[movies-service]
-    end
-    subgraph Test
-        T[JUnit test] -->|"1. when asked X, answer Y"| W[WireMock]
-        C2[movies-client] -->|2. HTTP| W
-        T -->|3. what were you asked?| W
-    end
-```
+<img src="images/diagrams/readme-01-why-mock-an-http-service.jpg" width="740" alt="Why mock an HTTP service?">
 
 You could also replace the `WebClient` with a Mockito mock. But then nothing would test the URL, the JSON, the status handling or the timeouts, and those are what usually goes wrong in a client. With WireMock, the client does everything it does in production, only against another address.
 
@@ -55,14 +45,7 @@ One weakness remains: the stand-in says what *you* believe the service says. If 
 
 You give WireMock a list of **stubs**. A stub is a rule with two halves: which requests it matches, and what to answer. For each request, WireMock looks for a matching stub and also writes the request into its **journal**, so that a test can ask later what arrived.
 
-```mermaid
-flowchart LR
-    REQ[Request] --> M{Does a stub match?}
-    M -->|yes| OUT[The stub's answer]
-    M -->|no| NM[404 from WireMock itself]
-    REQ --> J[(Journal)]
-    J --> V["verify(…)"]
-```
+<img src="images/diagrams/readme-02-how-does-wiremock-work.jpg" width="911" alt="How does WireMock work?">
 
 Two details matter in practice:
 
@@ -249,19 +232,7 @@ A **contract** prevents this. It is one file that describes a request and its an
 - For the **service**, a test is generated from the contract. It sends the request to the real controller and compares the answer.
 - For the **client**, a WireMock stub is generated from the same contract.
 
-```mermaid
-sequenceDiagram
-    participant S as movies-service build
-    participant R as Maven repository
-    participant C as movies-client build
-    S->>S: generate tests and stubs from the contracts
-    S->>S: run the tests against the real controller
-    Note over S: broken contract: build stops
-    S->>R: stubs jar
-    C->>R: fetch the stubs jar
-    C->>C: start WireMock with these stubs
-    C->>C: run the client's tests against it
-```
+<img src="images/diagrams/readme-03-the-idea.jpg" width="888" alt="The idea">
 
 If both builds are green, client and service agree on everything the contracts describe. They still know nothing about cases without a contract.
 
